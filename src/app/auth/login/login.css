@@ -1,0 +1,101 @@
+/* SecureClaim 360 — premium SaaS login */
+.branding-panel {
+  background: radial-gradient(120% 120% at 0% 0%, #1e3a8a 0%, #0f172a 60%);
+  position: relative;
+  overflow: hidden;
+}
+.branding-panel::before {
+  content: '';
+  position: absolute;
+  width: 600px;
+  height: 600px;
+  background: radial-gradient(circle, rgba(59, 130, 246, 0.25) 0%, transparent 70%);
+  top: -100px;
+  left: -100px;
+  filter: blur(20px);
+}
+.card.rounded-4 {
+  border-radius: 1.25rem !important;
+}
+
+.otp-box {
+  width: 48px;
+  height: 54px;
+  font-size: 1.25rem;
+  border-radius: 12px;
+  border: 1.5px solid #e2e8f0;
+  transition: all 0.15s ease;
+}
+.otp-box:focus {
+  border-color: #1e40af;
+  box-shadow: 0 0 0 4px #dbeafe;
+}
+.btn-primary {
+  background: #1e40af;
+  border-color: #1e40af;
+}
+.btn-primary:hover {
+  background: #1e3a8a;
+}
+
+.progress-circle {
+  position: relative;
+  width: 32px;
+  height: 32px;
+  display: grid;
+  place-items: center;
+}
+.progress-circle svg {
+  transform: rotate(-90deg);
+}
+.progress-circle circle {
+  fill: none;
+  stroke: #e2e8f0;
+  stroke-width: 3;
+}
+.progress-circle circle:last-child {
+  stroke: #1e40af;
+  stroke-linecap: round;
+  stroke-dasharray: 88; /* 2πr */
+  transition: stroke-dashoffset 0.3s linear;
+}
+.social-google {
+  background: #fff;
+  border: 1.5px solid #e2e8f0;
+}
+.social-google:hover {
+  background: #f8fafc;
+}
+.social-facebook {
+  background: #1877f2;
+}
+.illustration-card {
+  background: rgba(255, 255, 255, 0.08);
+  backdrop-filter: blur(12px);
+  border: 1px solid rgba(255, 255, 255, 0.12);
+}
+
+.user-chip{
+  background: #fff;
+  color: #1e293b;
+  padding: 3px 10px;
+  border-radius: 20px;
+  font-weight: 600;
+  font-size: 12px;
+  white-space: nowrap;
+}
+.btn-logout{
+  background: #fff;
+  color: #1e293b;
+  border: none;
+  padding: 4px 12px;
+  border-radius: 4px;
+  font-weight: 600;
+  font-size: 12px;
+  cursor: pointer;
+}
+.main-navbar .nav-link.active{
+  color: #1e293b !important;
+  font-weight: 700;
+  border-bottom: 3px solid #1e293b;
+}

@@ -8,30 +8,26 @@
       <form [formGroup]="fnolForm" (ngSubmit)="Submit()">
         <div class="row g-3">
 
-          <!-- Policy with Typeahead -->
+          <!-- Policy - Dropdown (Typeahead removed, use select) -->
           <div class="col-md-6">
             <label class="form-label small fw-semibold">Policy Number *</label>
-            <div class="position-relative">
-              <input
-                formControlName="policyNumber"
-                class="form-control"
-                placeholder="e.g 231200312400001145"
-                autocomplete="off"
-                (blur)="showSuggestions = false"
-                (focus)="showSuggestions = suggestions.length > 0"
-              />
-              @if (showSuggestions) {
-                <div class="typeahead-dropdown">
-                  @for (s of suggestions; track s) {
-                    <div class="typeahead-item" (mousedown)="SelectSuggestion(s)">{{ s }}</div>
-                  }
-                </div>
-              }
-            </div>
+            <select
+              class="form-select"
+              formControlName="policyNumber"
+              (change)="OnPolicyChange()"
+              [class.is-invalid]="(fnolForm.get('policyNumber')?.touched && fnolForm.get('policyNumber')?.invalid) || policyError">
+              <option value="">-- Select Policy --</option>
+              <option *ngFor="let p of policies" [value]="p.policyNumber">
+                {{ p.policyNumber }} - {{ p.customerName }} ({{ p.product }} | {{ p.startDate | date }} to {{ p.endDate | date }})
+              </option>
+            </select>
             @if (fnolForm.get('policyNumber')?.touched && fnolForm.get('policyNumber')?.invalid) {
-              <div class="text-danger small mt-1">Min 10 chars required</div>
+              <div class="text-danger small mt-1">Policy is required</div>
             }
-          </div>
+            @if (policyError) {
+              <div class="text-danger small mt-1">{{ policyError }}</div>
+            }
+          </div> <!-- FIX 1: This closing div was missing -->
 
           <div class="col-md-3">
             <label class="form-label small fw-semibold">Claim Type</label>
@@ -39,6 +35,12 @@
               <option>Motor</option>
               <option>Health</option>
               <option>Property</option>
+              <option>Fire</option>
+              <option>Marine</option>
+              <option>Liability</option>
+              <option>Engineering</option>
+              <option>Aviation</option>
+              <option>Travel</option>
             </select>
           </div>
 
@@ -52,6 +54,17 @@
           </div>
 
           <div class="col-md-4">
+            <label class="form-label small fw-semibold">Date of Loss *</label>
+            <div class="input-group">
+              <!-- FIX 2: Removed stray <!-- new-fnol.html --> comment from here -->
+              <input type="date" formControlName="lossDate" [max]="maxDate" class="form-control" />
+            </div>
+            @if (fnolForm.get('lossDate')?.touched && fnolForm.get('lossDate')?.invalid) {
+              <div class="text-danger small mt-1">Date of Loss is required</div>
+            }
+          </div>
+
+          <div class="col-md-4">
             <label class="form-label small fw-semibold">Claimed Amount *</label>
             <div class="input-group">
               <span class="input-group-text">₹</span>
@@ -62,9 +75,12 @@
             }
           </div>
 
-          <div class="col-md-8">
+          <div class="col-md-4">
             <label class="form-label small fw-semibold">Upload Document (Bill / Invoice)</label>
-            <input type="file" class="form-control" (change)="OnFileSelected($event)" />
+            <input type="file" class="form-control" (change)="OnFileSelected($event)" accept=".pdf,.jpg,.jpeg,.png" />
+            @if (selectedFile) {
+              <small class="text-success d-block mt-1">Selected: {{ selectedFile.name }}</small>
+            }
           </div>
 
           @if (isScanning || ocrText) {
@@ -85,7 +101,7 @@
           }
 
           <div class="col-12 mt-3">
-            <button type="submit" class="btn btn-dark w-100 py-2 rounded-3 fw-semibold" [disabled]="isSubmitting || isScanning">
+            <button type="submit" class="btn btn-dark w-100 py-2 rounded-3 fw-semibold" [disabled]="isSubmitting || isScanning || !!policyError">
               @if (isSubmitting) { <span class="spinner-border spinner-border-sm me-2"></span> }
               Submit FNOL & Calculate Settlement
             </button>

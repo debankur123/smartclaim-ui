@@ -20,7 +20,9 @@ export class Claims {
   }
 
   CreateClaimWithDocument(formData: FormData): Observable<any> {
-    return this.httpClient.post<any>(this.apiUrl + '/Claim/CreateWithDocs', formData);
+    return this.httpClient.post<any>(this.apiUrl + '/Claim/CreateWithDocs', formData, {
+      withCredentials: true,
+    });
   }
   FetchDashboardData(): Observable<any> {
     return this.httpClient.get<any>(this.apiUrl + '/Claim/GetClaimsDashboardData');
@@ -29,9 +31,28 @@ export class Claims {
     return this.httpClient.get<any>(this.apiUrl + '/Claim/GetClaimDetailsById?id=' + id);
   }
   UpdateStatus(id: number, status: string): Observable<any> {
-    return this.httpClient.post<any>(`${this.apiUrl}/Claim/UpdateClaimStatus?id=${id}&status=${status}`, {});
+    return this.httpClient.post<any>(
+      `${this.apiUrl}/Claim/UpdateClaimStatus?id=${id}&status=${status}`,
+      {},
+    );
   }
-  GetReportData():Observable<any>{
-    return this.httpClient.get<any>(this.apiUrl+'/Claim/GetClaimsReportsData');
+  GetReportData(): Observable<any> {
+    return this.httpClient.get<any>(this.apiUrl + '/Claim/GetClaimsReportsData');
+  }
+
+  GetAllPolicies() {
+    return this.httpClient.get<any[]>(this.apiUrl + '/Policy/GetAllPolicies');
+  }
+
+  ValidateFNOL(policyNumber: string, lossDate: string, amount: number) {
+    return this.httpClient.get<{ isValid: boolean; message: string }>(
+      `${this.apiUrl}/Policy/ValidateFNOL?policyNumber=${policyNumber}&lossDate=${lossDate}&amount=${amount}`,
+    );
+  }
+
+  GetRejectedClaims() {
+    return this.httpClient.get<any[]>(`${this.apiUrl}/Claim/GetRejectedClaims`, {
+      withCredentials: true,
+    });
   }
 }

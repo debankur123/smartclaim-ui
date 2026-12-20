@@ -1,6 +1,5 @@
 <div class="page-bg">
   <div class="container py-4">
-
     <!-- Stats - Signals with () -->
     <div class="row g-3 mb-4">
       <div class="col-6 col-lg-3">
@@ -9,7 +8,7 @@
           <div>
             <small>TOTAL CLAIMS</small>
             <h4>{{ claimStore.totalClaims() }}</h4>
-            <span class="stat-sub">₹{{ claimStore.totalAmount() | number:'1.0-0' }}</span>
+            <span class="stat-sub">₹{{ claimStore.totalAmount() | number: '1.0-0' }}</span>
           </div>
         </div>
       </div>
@@ -47,65 +46,131 @@
 
     <div class="card border-0 shadow-sm rounded-4">
       <div class="card-body p-4">
-
         @if (claimStore.loading()) {
           <div class="text-center py-5">
-            <div class="spinner-border spinner-border-sm"></div> Loading claims...
+            <div class="spinner-border spinner-border-sm"></div>
+            Loading claims...
           </div>
         } @else {
-
+          <!-- ADD THIS above Toolbar -->
+          <div class="d-flex gap-2 mb-3">
+            <button class="btn btn-generic btn-sm" (click)="showMyApprovals = !showMyApprovals">
+              {{ showMyApprovals ? 'Show All Claims' : 'My Approvals Only' }}
+            </button>
+            <button type="button" class="btn btn-sm ms-auto" [class.btn-outline-danger]="rejectedCount > 0" [class.btn-outline-secondary]="rejectedCount === 0" (click)="OpenRejectedClaimsModal()">
+              See Rejected Claims
+              <span class="badge bg-danger ms-1">{{ rejectedCount }}</span>
+            </button>
+            @if (showMyApprovals) {
+              <span class="badge bg-secondary align-self-center"
+                >Pending with {{ auth.currentUser()?.scale }}</span
+              >
+            }
+          </div>
           <!-- Toolbar -->
           <div class="d-flex justify-content-between align-items-center mb-3">
             <div class="d-flex align-items-center gap-2">
               <span class="small text-muted">Show</span>
-              <select class="form-select form-select-sm" style="width:70px" [(ngModel)]="pageSize" (change)="currentPage=1">
-                <option [value]="5">5</option><option [value]="10">10</option><option [value]="25">25</option>
+              <select
+                class="form-select form-select-sm"
+                style="width: 70px"
+                [(ngModel)]="pageSize"
+                (change)="currentPage = 1"
+              >
+                <option [value]="5">5</option>
+                <option [value]="10">10</option>
+                <option [value]="25">25</option>
               </select>
               <span class="small text-muted">entries</span>
             </div>
             <div class="d-flex align-items-center gap-2">
               <span class="small text-muted">Search:</span>
-              <input type="text" class="form-control form-control-sm" style="width:220px"
-                     placeholder="Claim No / Policy No" [(ngModel)]="searchTerm" (input)="onSearch()">
+              <input
+                type="text"
+                class="form-control form-control-sm"
+                style="width: 220px"
+                placeholder="Claim No / Policy No"
+                [(ngModel)]="searchTerm"
+                (input)="onSearch()"
+              />
             </div>
           </div>
 
           <div class="table-responsive">
-            <table class="table dt-table w-100 align-middle table-bordered table-hover">
+            <table
+              class="table dt-table w-100 align-middle table-bordered table-hover"
+            >
               <thead>
                 <tr>
-                  <th>Claim No</th><th>Policy No</th><th>Type</th><th>Date</th><th>Claimed</th><th>Risk</th><th>Status</th><th class="text-center">View</th>
+                  <th>Claim No</th>
+                  <th>Policy No</th>
+                  <th>Type</th>
+                  <th>Date</th>
+                  <th>Claimed</th>
+                  <th>Risk</th>
+                  <th>Status</th>
+                  <th>Current Scale</th>
+                  <th>Pending With</th>
+                  <th class="text-center">View</th>
                 </tr>
               </thead>
               <tbody>
                 @for (claim of pagedClaims; track claim.id) {
                   <tr>
-                    <td><a [routerLink]="['/claims-details', claim.id]" class="fw-semibold text-decoration-none" style="color:#4f46e5">{{ claim.claimNumber }}</a></td>
-                    <td class="small text-muted">{{ claim.policyNumber }}</td>
-                    <td><span class="type-pill">{{ claim.claimType }}</span></td>
-                    <td class="small">{{ claim.createdAt | date:'dd/MM/yyyy' }}</td>
-                    <td class="fw-semibold">₹{{ claim.claimedAmount | number:'1.0-0' }}</td>
                     <td>
-                      <span class="risk-pill"
+                      <a
+                        [routerLink]="['/claims-details', claim.id]"
+                        class="fw-semibold text-decoration-none"
+                        style="color: #4f46e5"
+                        >{{ claim.claimNumber }}</a
+                      >
+                    </td>
+                    <td class="small text-muted">{{ claim.policyNumber }}</td>
+                    <td>
+                      <span class="type-pill">{{ claim.claimType }}</span>
+                    </td>
+                    <td class="small">{{ claim.createdAt | date: 'dd/MM/yyyy' }}</td>
+                    <td class="fw-semibold">₹{{ claim.claimedAmount | number: '1.0-0' }}</td>
+                    <td>
+                      <span
+                        class="risk-pill"
                         [class.risk-green]="claim.fraudRiskScore < 30"
-                        [class.risk-yellow]="claim.fraudRiskScore >=30 && claim.fraudRiskScore <60"
-                        [class.risk-red]="claim.fraudRiskScore >=60">
+                        [class.risk-yellow]="
+                          claim.fraudRiskScore >= 30 && claim.fraudRiskScore < 60
+                        "
+                        [class.risk-red]="claim.fraudRiskScore >= 60"
+                      >
                         {{ claim.fraudRiskScore }}%
                       </span>
                     </td>
                     <td>
-                      <span class="status-pill"
+                      <span
+                        class="status-pill"
                         [class.status-submitted]="claim.status === 'Submitted'"
-                        [class.status-settled]="claim.status === 'Settled' || claim.status === 'Approved'">
+                        [class.status-settled]="
+                          claim.status === 'Settled' || claim.status === 'Approved' 
+                        "
+                        [class.status-rejected]="claim.status === 'Rejected'"
+                      >
                         {{ claim.status }}
                       </span>
                     </td>
+                    <td class="small text-muted">{{ claim.currentScale || claim.CurrentScale || 'Scale-I' }}</td>
+                    <td class="small text-muted">{{ claim.pendingWithName || claim.PendingWithName || '-' }}</td>
                     <td class="text-center">
-                      <a [routerLink]="['/claims-details', claim.id]" class="btn btn-sm btn-light border rounded-3"><i class="bi bi-eye"></i></a>
+                      <a
+                        [routerLink]="['/claims-details', claim.id]"
+                        class="btn btn-sm btn-light border rounded-3"
+                        ><i class="bi bi-eye"></i
+                      ></a>
                     </td>
                   </tr>
                 } @empty {
-                  <tr><td colspan="8" class="text-center py-4 text-muted">No claims found. Store has {{ claimStore.claims().length }} claims</td></tr>
+                  <tr>
+                    <td colspan="8" class="text-center py-4 text-muted">
+                      No claims found. Store has {{ claimStore.claims().length }} claims
+                    </td>
+                  </tr>
                 }
               </tbody>
             </table>
@@ -113,20 +178,76 @@
 
           <!-- Pagination - you deleted this -->
           <div class="d-flex justify-content-between align-items-center mt-3">
-            <div class="small text-muted">Showing {{ (currentPage-1)*pageSize+1 }} to {{ currentPage*pageSize > searchFiltered.length? searchFiltered.length : currentPage*pageSize }} of {{ searchFiltered.length }} entries</div>
+            <div class="small text-muted">
+              Showing {{ (currentPage - 1) * pageSize + 1 }} to
+              {{
+                currentPage * pageSize > searchFiltered.length
+                  ? searchFiltered.length
+                  : currentPage * pageSize
+              }}
+              of {{ searchFiltered.length }} entries
+            </div>
             <nav>
               <ul class="pagination pagination-sm mb-0">
-                <li class="page-item" [class.disabled]="currentPage===1"><a class="page-link" (click)="currentPage=currentPage-1">Previous</a></li>
+                <li class="page-item" [class.disabled]="currentPage === 1">
+                  <a class="page-link" (click)="currentPage = currentPage - 1">Previous</a>
+                </li>
                 @for (p of [].constructor(totalPages); track $index) {
-                  <li class="page-item" [class.active]="currentPage===$index+1"><a class="page-link" (click)="currentPage=$index+1">{{$index+1}}</a></li>
+                  <li class="page-item" [class.active]="currentPage === $index + 1">
+                    <a class="page-link" (click)="currentPage = $index + 1">{{ $index + 1 }}</a>
+                  </li>
                 }
-                <li class="page-item" [class.disabled]="currentPage===totalPages"><a class="page-link" (click)="currentPage=currentPage+1">Next</a></li>
+                <li class="page-item" [class.disabled]="currentPage === totalPages">
+                  <a class="page-link" (click)="currentPage = currentPage + 1">Next</a>
+                </li>
               </ul>
             </nav>
           </div>
-
         }
       </div>
     </div>
   </div>
+
+  @if (showRejectedModal) {
+  <div class="rejected-overlay" (click)="CloseRejectedClaimsModal()">
+    <div class="card shadow-lg rejected-modal" (click)="$event.stopPropagation()">
+      <div class="card-header bg-white d-flex justify-content-between align-items-center">
+        <div>
+          <h6 class="mb-0 fw-bold text-danger">Rejected Claims ({{ rejectedClaims.length }})</h6>
+          <small class="text-muted">Check reason, then Correct & Resubmit as new claim</small>
+        </div>
+        <button type="button" class="btn-close" (click)="CloseRejectedClaimsModal()"></button>
+      </div>
+
+      <div class="card-body">
+        <input type="text" class="form-control form-control-sm mb-3"
+               placeholder="Search Claim No / Policy No / Reason"
+               [(ngModel)]="rejectedSearchTerm" (input)="OnRejectedSearch()" />
+
+        @if (loadingRejectedClaims) {
+          <div class="text-center py-5"><div class="spinner-border spinner-border-sm"></div> Loading rejected claims...</div>
+        } @else if (rejectedClaims.length === 0) {
+          <div class="text-center py-5 text-muted">No rejected claims.</div>
+        } @else {
+          <ag-grid-angular
+            style="width: 100%; height: 340px;"
+            [theme]="theme"
+            [rowData]="rejectedClaims"
+            [columnDefs]="rejectedColumnDefs"
+            [defaultColDef]="defaultColDef"
+            [pagination]="true"
+            [paginationPageSize]="5"
+            [paginationPageSizeSelector]="false"
+            (gridReady)="OnRejectedGridReady($event)"
+            (cellClicked)="OnRejectedCellClicked($event)">
+          </ag-grid-angular>
+        }
+      </div>
+
+      <div class="card-footer bg-white text-end">
+        <button type="button" class="btn btn-outline-secondary btn-sm" (click)="CloseRejectedClaimsModal()">Close</button>
+      </div>
+    </div>
+  </div>
+}
 </div>

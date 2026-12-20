@@ -1,24 +1,32 @@
-import { Component, inject, OnInit } from '@angular/core';
+import { Component, inject, OnInit, signal } from '@angular/core';
 import { ActivatedRoute, Router } from '@angular/router';
 import { Claims } from '../../../core/services/claims';
 import { CommonModule } from '@angular/common';
+import { FormsModule } from '@angular/forms'; // ADD THIS
+import { ApprovalAction, WorkFlowItem } from '../../../interface/WorkFlowItem';
+import { Approval } from '../../../core/services/approval';
+import { Auth } from '../../../core/services/auth';
 
 @Component({
   selector: 'app-claim-details',
-  imports: [CommonModule],
+  imports: [CommonModule, FormsModule],
   templateUrl: './claim-details.html',
   styleUrl: './claim-details.css',
 })
 export class ClaimDetails implements OnInit {
-
   claim: any = null;
   id!: number;
   isLoading = true;
+  workflow = signal<WorkFlowItem[]>([]);
+  remarks = '';
+  loading = signal(false);
+  message = signal('');
 
   private route = inject(ActivatedRoute);
   private router = inject(Router);
   private claimsService = inject(Claims);
-
+  private approvalService = inject(Approval);
+  public auth = inject(Auth);
 
   ngOnInit(): void {
     this.isLoading = true;
@@ -31,24 +39,27 @@ export class ClaimDetails implements OnInit {
       next: (claim) => {
         this.claim = claim;
         this.isLoading = false;
-        //this.router.navigate(['/claims']);
       },
       error: (error) => {
-        console.error('Error fetching claim details:', error);
+        console.error(error);
         this.isLoading = false;
-      }
+      },
+    });
+    this.approvalService.GetWorkFlowData(this.id).subscribe({
+      next: (workflowData: any) => this.workflow.set(workflowData),
+      error: () => this.workflow.set([]),
     });
   }
 
+  // Keep this ONLY for Settle - not for Approve/Reject
   UpdateClaimStatus(newStatus: string) {
+    // Only allow Settle here. Approve/Reject must go via approval API
+    if (newStatus !== 'Settled') return;
     this.claimsService.UpdateStatus(this.id, newStatus).subscribe({
-      next: (response) => {
+      next: () => {
         this.claim.status = newStatus;
-        console.log('Claim status updated successfully:', response);
       },
-      error: (error) => {
-        console.error('Error updating claim status:', error);
-      }
+      error: (error) => console.error(error),
     });
   }
 
@@ -56,4 +67,57 @@ export class ClaimDetails implements OnInit {
     this.router.navigate(['/claims']);
   }
 
+  get CanAct(): boolean {
+    if (!this.claim || !this.auth.currentUser()) return false;
+    const user = this.auth.currentUser();
+    const userScale = user.scale || user.ScaleCode || user.Scale;
+    const claimScale = this.claim.currentScale || this.claim.CurrentScale || 'Scale-I';
+    // Example: User Scale-II, Claim Scale-II -> true. User Scale-III, Claim Scale-II -> false
+    return (
+      claimScale === userScale && this.claim.status !== 'Approved' && this.claim.status !== 'Rejected'
+    );
+  }
+
+  private CallApprovalApi(action: 'approve' | 'forward' | 'reject') {
+    this.loading.set(true);
+    const obj: ApprovalAction = { claimid: this.claim.id, remarks: this.remarks };
+    const actionTaken =
+      action === 'approve'
+        ? this.approvalService.ApproveClaim(obj)
+        : action === 'reject'
+          ? this.approvalService.RejectClaim(obj)
+          : this.approvalService.ForwardClaim(obj);
+    actionTaken.subscribe({
+      next: (response: any) => {
+        this.message.set(response.message || 'Done');
+        this.remarks = '';
+        this.fetchClaimDetails();
+        this.loading.set(false);
+      },
+      error: (error) => {
+        this.message.set(error.error?.message || error.error || 'Action failed');
+        this.loading.set(false);
+      },
+    });
+  }
+
+  OnApprove() {
+    if (!this.remarks.trim() && !confirm('Approve without remarks?')) return;
+    this.CallApprovalApi('approve');
+  }
+  OnForward() {
+    if (!this.remarks.trim()) {
+      alert('Remarks required for Forward');
+      return;
+    }
+    this.CallApprovalApi('forward');
+  }
+  OnReject() {
+    if (!this.remarks.trim()) {
+      alert('Reject reason is mandatory');
+      return;
+    }
+    if (!confirm('Are you sure you want to Reject?')) return;
+    this.CallApprovalApi('reject');
+  }
 }
