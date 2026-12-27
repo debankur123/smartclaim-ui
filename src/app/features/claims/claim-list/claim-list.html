@@ -66,6 +66,9 @@
                 >Pending with {{ auth.currentUser()?.scale }}</span
               >
             }
+            @if (successMessage) {
+              <div class="alert alert-success py-2">{{ successMessage }}</div>
+            }
           </div>
           <!-- Toolbar -->
           <div class="d-flex justify-content-between align-items-center mb-3">
@@ -247,6 +250,75 @@
       <div class="card-footer bg-white text-end">
         <button type="button" class="btn btn-outline-secondary btn-sm" (click)="CloseRejectedClaimsModal()">Close</button>
       </div>
+    </div>
+  </div>
+}
+
+@if (showReopenModal && selectRejectedClaim) {
+  <div class="rejected-overlay reopen-overlay" (click)="CloseClaimReopenDialog()">
+    <div class="card shadow-lg reopen-modal" (click)="$event.stopPropagation()">
+
+      <div class="card-header bg-white d-flex justify-content-between align-items-center">
+        <div>
+          <h6 class="mb-0 fw-bold">Reopen Claim</h6>
+          <small class="text-muted">{{ selectRejectedClaim.claimNumber }}</small>
+        </div>
+        <button type="button" class="btn-close" (click)="CloseClaimReopenDialog()"></button>
+      </div>
+
+      <div class="card-body">
+        <div class="alert alert-danger py-2">
+          <strong>Reject Reason:</strong>
+          {{ selectRejectedClaim.rejectReason || 'No reason recorded' }}
+        </div>
+
+        <div class="row small mb-3">
+          <div class="col-6">
+            <div class="text-muted">Policy No</div>
+            <strong>{{ selectRejectedClaim.policyNumber }}</strong>
+          </div>
+          <div class="col-6">
+            <div class="text-muted">Claimed Amount</div>
+            <strong>₹{{ selectRejectedClaim.claimedAmount | number:'1.0-0' }}</strong>
+          </div>
+        </div>
+
+        <label class="form-label small fw-semibold">Corrected Document</label>
+        <input type="file" class="form-control form-control-sm mb-1"
+               accept=".pdf,.jpg,.jpeg,.png,.csv,.xls"
+               (change)="ReopenClaimFileSelected($event)" />
+
+        @if (reOpenFiles) {
+          <div class="small text-success mb-3">Selected: {{ reOpenFiles.name }}</div>
+        }
+
+        <label class="form-label small fw-semibold mt-2">Remarks</label>
+        <textarea class="form-control form-control-sm" rows="3"
+                  placeholder="Example: Corrected garage bill uploaded with invoice number and seal"
+                  [(ngModel)]="reOpenRemarks"></textarea>
+        <div class="small text-muted mt-1">Minimum 10 characters</div>
+
+        @if (reOpenError) {
+          <div class="alert alert-danger py-2 mt-3 mb-0">{{ reOpenError }}</div>
+        }
+      </div>
+
+      <div class="card-footer bg-white d-flex justify-content-end gap-2">
+        <button type="button" class="btn btn-outline-secondary btn-sm"
+                [disabled]="reOpening" (click)="CloseClaimReopenDialog()">
+          Cancel
+        </button>
+
+        <button type="button" class="btn btn-primary btn-sm"
+                [disabled]="!CanSubmitReopen" (click)="SubmitReopenClaim()">
+          @if (reOpening) {
+            <span class="spinner-border spinner-border-sm me-1"></span> Reopening...
+          } @else {
+            Submit Reopen Request
+          }
+        </button>
+      </div>
+
     </div>
   </div>
 }

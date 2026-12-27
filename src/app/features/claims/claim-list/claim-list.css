@@ -245,3 +245,12 @@
   background: #fee2e2;
   color: #b91c1c;
 }
+
+.reopen-overlay {
+  z-index: 1065;
+}
+
+.reopen-modal {
+  width: min(560px, 96vw);
+  border-radius: 16px;
+}

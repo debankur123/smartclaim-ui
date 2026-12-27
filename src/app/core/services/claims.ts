@@ -12,7 +12,7 @@ export class Claims {
   private apiUrl = environment.apiURL;
 
   GetClaims(): Observable<any[]> {
-    return this.httpClient.get<any[]>(this.apiUrl + '/Claim/GetClaims');
+    return this.httpClient.get<any[]>(this.apiUrl + '/Claim/GetClaims',{withCredentials: true});
   }
 
   GenerateClaim(claim: any): Observable<any> {
@@ -28,7 +28,7 @@ export class Claims {
     return this.httpClient.get<any>(this.apiUrl + '/Claim/GetClaimsDashboardData');
   }
   GetClaimDetailsById(id: Number): Observable<any> {
-    return this.httpClient.get<any>(this.apiUrl + '/Claim/GetClaimDetailsById?id=' + id);
+    return this.httpClient.get<any>(this.apiUrl + '/Claim/GetClaimDetailsById?id=' + id,{withCredentials: true});
   }
   UpdateStatus(id: number, status: string): Observable<any> {
     return this.httpClient.post<any>(
@@ -52,6 +52,12 @@ export class Claims {
 
   GetRejectedClaims() {
     return this.httpClient.get<any[]>(`${this.apiUrl}/Claim/GetRejectedClaims`, {
+      withCredentials: true,
+    });
+  }
+
+  ReOpenClaims(formData: FormData): Observable<any> {
+    return this.httpClient.post<any>(`${this.apiUrl}/Claim/ReopenClaim`, formData, {
       withCredentials: true,
     });
   }
