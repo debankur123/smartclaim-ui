@@ -61,4 +61,10 @@ export class Claims {
       withCredentials: true,
     });
   }
+
+  GetClaimWorkflowHistory(claimId: number): Observable<any[]> {
+    return this.httpClient.get<any[]>(`${this.apiUrl}/Claim/GetClaimWorkflowHistory?claimId=${claimId}`, {
+      withCredentials: true,
+    });
+  }
 }

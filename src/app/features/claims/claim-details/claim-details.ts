@@ -21,6 +21,7 @@ export class ClaimDetails implements OnInit {
   remarks = '';
   loading = signal(false);
   message = signal('');
+  workflowHistory : any[] = [];
 
   private route = inject(ActivatedRoute);
   private router = inject(Router);
@@ -32,6 +33,7 @@ export class ClaimDetails implements OnInit {
     this.isLoading = true;
     this.id = Number(this.route.snapshot.paramMap.get('id'));
     this.fetchClaimDetails();
+    //this.LoadWorkFlowHistory(this.id);
   }
 
   private fetchClaimDetails() {
@@ -119,5 +121,17 @@ export class ClaimDetails implements OnInit {
     }
     if (!confirm('Are you sure you want to Reject?')) return;
     this.CallApprovalApi('reject');
+  }
+
+  LoadWorkFlowHistory(claimId:number) {
+    if(!claimId) return;
+    this.claimsService.GetClaimWorkflowHistory(claimId).subscribe({
+      next: (res:any[]) => {
+        this.workflowHistory = res[0]?.history ?? [];
+      },
+      error: (error) => {
+        console.error(error);
+      }
+    });
   }
 }
