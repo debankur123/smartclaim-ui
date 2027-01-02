@@ -53,23 +53,44 @@
           </div>
         } @else {
           <!-- ADD THIS above Toolbar -->
-          <div class="d-flex gap-2 mb-3">
-            <button class="btn btn-generic btn-sm" (click)="showMyApprovals = !showMyApprovals">
+          <div class="d-flex gap-2 mb-3 flex-wrap">
+            <button
+              *hasRole="['Officer', 'Manager', 'Admin']"
+              class="btn btn-generic btn-sm"
+              (click)="showMyApprovals = !showMyApprovals"
+            >
               {{ showMyApprovals ? 'Show All Claims' : 'My Approvals Only' }}
             </button>
-            <button type="button" class="btn btn-sm ms-auto" [class.btn-outline-danger]="rejectedCount > 0" [class.btn-outline-secondary]="rejectedCount === 0" (click)="OpenRejectedClaimsModal()">
+
+            <button
+              type="button"
+              class="btn btn-outline-primary btn-sm"
+              (click)="OpenClaimHistorySelector()"
+            >
+              <i class="bi bi-clock-history"></i> View Claim History
+            </button>
+
+            <button
+              type="button"
+              class="btn btn-sm ms-auto"
+              [class.btn-outline-danger]="rejectedCount > 0"
+              [class.btn-outline-secondary]="rejectedCount === 0"
+              (click)="OpenRejectedClaimsModal()"
+            >
               See Rejected Claims
               <span class="badge bg-danger ms-1">{{ rejectedCount }}</span>
             </button>
+
             @if (showMyApprovals) {
-              <span class="badge bg-secondary align-self-center"
-                >Pending with {{ auth.currentUser()?.scale }}</span
-              >
-            }
-            @if (successMessage) {
-              <div class="alert alert-success py-2">{{ successMessage }}</div>
+              <span class="badge bg-secondary align-self-center">
+                Pending with {{ auth.CurrentScale }}
+              </span>
             }
           </div>
+
+          @if (successMessage) {
+            <div class="alert alert-success py-2">{{ successMessage }}</div>
+          }
           <!-- Toolbar -->
           <div class="d-flex justify-content-between align-items-center mb-3">
             <div class="d-flex align-items-center gap-2">
@@ -100,9 +121,7 @@
           </div>
 
           <div class="table-responsive">
-            <table
-              class="table dt-table w-100 align-middle table-bordered table-hover"
-            >
+            <table class="table dt-table w-100 align-middle table-bordered table-hover">
               <thead>
                 <tr>
                   <th>Claim No</th>
@@ -151,22 +170,39 @@
                         class="status-pill"
                         [class.status-submitted]="claim.status === 'Submitted'"
                         [class.status-settled]="
-                          claim.status === 'Settled' || claim.status === 'Approved' 
+                          claim.status === 'Settled' || claim.status === 'Approved'
                         "
                         [class.status-rejected]="claim.status === 'Rejected'"
                       >
                         {{ claim.status }}
                       </span>
                     </td>
-                    <td class="small text-muted">{{ claim.currentScale || claim.CurrentScale || 'Scale-I' }}</td>
-                    <td class="small text-muted">{{ claim.pendingWithName || claim.PendingWithName || '-' }}</td>
-                    <td class="text-center">
+                    <td class="small text-muted">
+                      {{ claim.currentScale || claim.CurrentScale || 'Scale-I' }}
+                    </td>
+                    <td class="small text-muted">
+                      {{ claim.pendingWithName || claim.PendingWithName || '-' }}
+                    </td>
+                    <!-- <td class="text-center">
                       <a
                         [routerLink]="['/claims-details', claim.id]"
                         class="btn btn-sm btn-light border rounded-3"
                         ><i class="bi bi-eye"></i
                       ></a>
-                    </td>
+                    </td> -->
+                    <td class="text-center">
+                      <div class="d-flex justify-content-center gap-1">
+                        <a [routerLink]="['/claims-details', claim.id]"
+                          class="btn btn-sm btn-light border rounded-3" title="View claim">
+                          <i class="bi bi-eye"></i>
+                        </a>
+                        <button type="button" class="btn btn-sm btn-light border rounded-3"
+                                title="View claim history"
+                                (click)="OpenClaimHistoryFromRow(claim)">
+                          <i class="bi bi-clock-history"></i>
+                        </button>
+                      </div>
+                  </td>
                   </tr>
                 } @empty {
                   <tr>
@@ -212,114 +248,155 @@
   </div>
 
   @if (showRejectedModal) {
-  <div class="rejected-overlay" (click)="CloseRejectedClaimsModal()">
-    <div class="card shadow-lg rejected-modal" (click)="$event.stopPropagation()">
-      <div class="card-header bg-white d-flex justify-content-between align-items-center">
-        <div>
-          <h6 class="mb-0 fw-bold text-danger">Rejected Claims ({{ rejectedClaims.length }})</h6>
-          <small class="text-muted">Check reason, then Correct & Resubmit as new claim</small>
-        </div>
-        <button type="button" class="btn-close" (click)="CloseRejectedClaimsModal()"></button>
-      </div>
-
-      <div class="card-body">
-        <input type="text" class="form-control form-control-sm mb-3"
-               placeholder="Search Claim No / Policy No / Reason"
-               [(ngModel)]="rejectedSearchTerm" (input)="OnRejectedSearch()" />
-
-        @if (loadingRejectedClaims) {
-          <div class="text-center py-5"><div class="spinner-border spinner-border-sm"></div> Loading rejected claims...</div>
-        } @else if (rejectedClaims.length === 0) {
-          <div class="text-center py-5 text-muted">No rejected claims.</div>
-        } @else {
-          <ag-grid-angular
-            style="width: 100%; height: 340px;"
-            [theme]="theme"
-            [rowData]="rejectedClaims"
-            [columnDefs]="rejectedColumnDefs"
-            [defaultColDef]="defaultColDef"
-            [pagination]="true"
-            [paginationPageSize]="5"
-            [paginationPageSizeSelector]="false"
-            (gridReady)="OnRejectedGridReady($event)"
-            (cellClicked)="OnRejectedCellClicked($event)">
-          </ag-grid-angular>
-        }
-      </div>
-
-      <div class="card-footer bg-white text-end">
-        <button type="button" class="btn btn-outline-secondary btn-sm" (click)="CloseRejectedClaimsModal()">Close</button>
-      </div>
-    </div>
-  </div>
-}
-
-@if (showReopenModal && selectRejectedClaim) {
-  <div class="rejected-overlay reopen-overlay" (click)="CloseClaimReopenDialog()">
-    <div class="card shadow-lg reopen-modal" (click)="$event.stopPropagation()">
-
-      <div class="card-header bg-white d-flex justify-content-between align-items-center">
-        <div>
-          <h6 class="mb-0 fw-bold">Reopen Claim</h6>
-          <small class="text-muted">{{ selectRejectedClaim.claimNumber }}</small>
-        </div>
-        <button type="button" class="btn-close" (click)="CloseClaimReopenDialog()"></button>
-      </div>
-
-      <div class="card-body">
-        <div class="alert alert-danger py-2">
-          <strong>Reject Reason:</strong>
-          {{ selectRejectedClaim.rejectReason || 'No reason recorded' }}
-        </div>
-
-        <div class="row small mb-3">
-          <div class="col-6">
-            <div class="text-muted">Policy No</div>
-            <strong>{{ selectRejectedClaim.policyNumber }}</strong>
+    <div class="rejected-overlay" (click)="CloseRejectedClaimsModal()">
+      <div class="card shadow-lg rejected-modal" (click)="$event.stopPropagation()">
+        <div class="card-header bg-white d-flex justify-content-between align-items-center">
+          <div>
+            <h6 class="mb-0 fw-bold text-danger">Rejected Claims ({{ rejectedClaims.length }})</h6>
+            <small class="text-muted">Check reason, then Correct & Resubmit as new claim</small>
           </div>
-          <div class="col-6">
-            <div class="text-muted">Claimed Amount</div>
-            <strong>₹{{ selectRejectedClaim.claimedAmount | number:'1.0-0' }}</strong>
-          </div>
+          <button type="button" class="btn-close" (click)="CloseRejectedClaimsModal()"></button>
         </div>
 
-        <label class="form-label small fw-semibold">Corrected Document</label>
-        <input type="file" class="form-control form-control-sm mb-1"
-               accept=".pdf,.jpg,.jpeg,.png,.csv,.xls"
-               (change)="ReopenClaimFileSelected($event)" />
+        <div class="card-body">
+          <input
+            type="text"
+            class="form-control form-control-sm mb-3"
+            placeholder="Search Claim No / Policy No / Reason"
+            [(ngModel)]="rejectedSearchTerm"
+            (input)="OnRejectedSearch()"
+          />
 
-        @if (reOpenFiles) {
-          <div class="small text-success mb-3">Selected: {{ reOpenFiles.name }}</div>
-        }
-
-        <label class="form-label small fw-semibold mt-2">Remarks</label>
-        <textarea class="form-control form-control-sm" rows="3"
-                  placeholder="Example: Corrected garage bill uploaded with invoice number and seal"
-                  [(ngModel)]="reOpenRemarks"></textarea>
-        <div class="small text-muted mt-1">Minimum 10 characters</div>
-
-        @if (reOpenError) {
-          <div class="alert alert-danger py-2 mt-3 mb-0">{{ reOpenError }}</div>
-        }
-      </div>
-
-      <div class="card-footer bg-white d-flex justify-content-end gap-2">
-        <button type="button" class="btn btn-outline-secondary btn-sm"
-                [disabled]="reOpening" (click)="CloseClaimReopenDialog()">
-          Cancel
-        </button>
-
-        <button type="button" class="btn btn-primary btn-sm"
-                [disabled]="!CanSubmitReopen" (click)="SubmitReopenClaim()">
-          @if (reOpening) {
-            <span class="spinner-border spinner-border-sm me-1"></span> Reopening...
+          @if (loadingRejectedClaims) {
+            <div class="text-center py-5">
+              <div class="spinner-border spinner-border-sm"></div>
+              Loading rejected claims...
+            </div>
+          } @else if (rejectedClaims.length === 0) {
+            <div class="text-center py-5 text-muted">No rejected claims.</div>
           } @else {
-            Submit Reopen Request
+            <ag-grid-angular
+              style="width: 100%; height: 340px"
+              [theme]="theme"
+              [rowData]="rejectedClaims"
+              [columnDefs]="rejectedColumnDefs"
+              [defaultColDef]="defaultColDef"
+              [pagination]="true"
+              [paginationPageSize]="5"
+              [paginationPageSizeSelector]="false"
+              (gridReady)="OnRejectedGridReady($event)"
+              (cellClicked)="OnRejectedCellClicked($event)"
+            >
+            </ag-grid-angular>
           }
-        </button>
-      </div>
+        </div>
 
+        <div class="card-footer bg-white text-end">
+          <button
+            type="button"
+            class="btn btn-outline-secondary btn-sm"
+            (click)="CloseRejectedClaimsModal()"
+          >
+            Close
+          </button>
+        </div>
+      </div>
     </div>
-  </div>
-}
+  }
+
+  @if (showReopenModal && selectRejectedClaim) {
+    <div class="rejected-overlay reopen-overlay" (click)="CloseClaimReopenDialog()">
+      <div class="card shadow-lg reopen-modal" (click)="$event.stopPropagation()">
+        <div class="card-header bg-white d-flex justify-content-between align-items-center">
+          <div>
+            <h6 class="mb-0 fw-bold">Reopen Claim</h6>
+            <small class="text-muted">{{ selectRejectedClaim.claimNumber }}</small>
+          </div>
+          <button type="button" class="btn-close" (click)="CloseClaimReopenDialog()"></button>
+        </div>
+
+        <div class="card-body">
+          <div class="alert alert-danger py-2">
+            <strong>Reject Reason:</strong>
+            {{ selectRejectedClaim.rejectReason || 'No reason recorded' }}
+          </div>
+
+          <div class="row small mb-3">
+            <div class="col-6">
+              <div class="text-muted">Policy No</div>
+              <strong>{{ selectRejectedClaim.policyNumber }}</strong>
+            </div>
+            <div class="col-6">
+              <div class="text-muted">Claimed Amount</div>
+              <strong>₹{{ selectRejectedClaim.claimedAmount | number: '1.0-0' }}</strong>
+            </div>
+          </div>
+
+          <label class="form-label small fw-semibold">Corrected Document</label>
+          <input
+            type="file"
+            class="form-control form-control-sm mb-1"
+            accept=".pdf,.jpg,.jpeg,.png,.csv,.xls"
+            (change)="ReopenClaimFileSelected($event)"
+          />
+
+          @if (reOpenFiles) {
+            <div class="small text-success mb-3">Selected: {{ reOpenFiles.name }}</div>
+          }
+
+          <label class="form-label small fw-semibold mt-2">Remarks</label>
+          <textarea
+            class="form-control form-control-sm"
+            rows="3"
+            placeholder="Example: Corrected garage bill uploaded with invoice number and seal"
+            [(ngModel)]="reOpenRemarks"
+          ></textarea>
+          <div class="small text-muted mt-1">Minimum 10 characters</div>
+
+          @if (reOpenError) {
+            <div class="alert alert-danger py-2 mt-3 mb-0">{{ reOpenError }}</div>
+          }
+        </div>
+
+        <div class="card-footer bg-white d-flex justify-content-end gap-2">
+          <button
+            type="button"
+            class="btn btn-outline-secondary btn-sm"
+            [disabled]="reOpening"
+            (click)="CloseClaimReopenDialog()"
+          >
+            Cancel
+          </button>
+
+          <button
+            type="button"
+            class="btn btn-primary btn-sm"
+            [disabled]="!CanSubmitReopen"
+            (click)="SubmitReopenClaim()"
+          >
+            @if (reOpening) {
+              <span class="spinner-border spinner-border-sm me-1"></span> Reopening...
+            } @else {
+              Submit Reopen Request
+            }
+          </button>
+        </div>
+      </div>
+    </div>
+  }
+
+  @if (showClaimSelectModal) {
+    <app-claim-select-modal
+      [claims]="claimStore.claims()"
+      (close)="CloseClaimHistorySelector()"
+      (showHistory)="OpenClaimHistory($event)">
+    </app-claim-select-modal>
+  }
+
+  @if (showClaimHistoryModal && selectedHistoryClaim) {
+    <app-claim-history-modal
+      [claim]="selectedHistoryClaim"
+      (close)="CloseClaimHistory()">
+    </app-claim-history-modal>
+  }
 </div>

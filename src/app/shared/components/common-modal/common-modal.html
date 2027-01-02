@@ -1,0 +1,21 @@
+<div class="common-modal-overlay" [style.z-index]="zIndex" (click)="OnBackDropClick()">
+  <div class="common-modal-dialog" [ngClass]="'modal-' + size" (click)="$event.stopPropagation()">
+    <div class="common-modal-header">
+      <div>
+        <h6 class="mb-0 fw-bold">{{ title }}</h6>
+        @if (subtitle) {
+          <small class="text-muted">{{ subtitle }}</small>
+        }
+      </div>
+      <button type="button" class="btn-close" (click)="closed.emit()"></button>
+    </div>
+
+    <div class="common-modal-body">
+      <ng-content></ng-content>
+    </div>
+
+    <div class="common-modal-footer">
+      <ng-content select="[modal-footer]"></ng-content>
+    </div>
+  </div>
+</div>

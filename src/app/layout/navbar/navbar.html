@@ -13,8 +13,11 @@
       <span>A- A A+</span><span>|</span>
       <span>Helpline: 1800-425-33333</span>
       <!-- DYNAMIC USER - was hardcoded R. Karthikeyan -->
-      <span class="user-chip" *ngIf="auth.currentUser() as u">
-        {{ u.Name }} • {{ u.Role }} • {{ u.Scale }}
+      <span class="user-chip" *ngIf="auth.currentUser()">
+        {{ auth.CurrentName }} • {{ auth.CurrentRole }}
+        @if (auth.CurrentScale && !auth.HasRole('Agent', 'Customer')) {
+          • {{ auth.CurrentScale }}
+        }
       </span>
       <button class="btn-logout" (click)="logout()">Logout</button>
     </div>
@@ -37,11 +40,11 @@
     </button>
 
     <div class="collapse navbar-collapse" id="mainNav">
-      <ul class="navbar-nav mx-auto mb-2 mb-lg-0">
+      <!-- <ul class="navbar-nav mx-auto mb-2 mb-lg-0">
         <li class="nav-item">
           <a class="nav-link" routerLink="/claims" routerLinkActive="active" [routerLinkActiveOptions]="{exact:true}">Home</a>
         </li>
-        <!-- FIXED: *hasRole on LI, not on A -->
+        
         <li class="nav-item" *hasRole="['Agent','Officer','Admin']">
           <a class="nav-link" routerLink="/claims/newfnol" routerLinkActive="active">New FNOL</a>
         </li>
@@ -54,7 +57,43 @@
         <li class="nav-item" *hasRole="['Admin']">
           <a class="nav-link" routerLink="/admin" routerLinkActive="active">Admin</a>
         </li>
-      </ul>
+      </ul> -->
+      <ul class="navbar-nav mx-auto mb-2 mb-lg-0">
+        <li class="nav-item">
+          <a class="nav-link" routerLink="/claims"
+            routerLinkActive="active"
+            [routerLinkActiveOptions]="{ exact: true }">
+            {{ ClaimsMenuLabel  }}
+          </a>
+        </li>
+
+        <li class="nav-item" *hasRole="['Agent', 'Customer', 'Admin']">
+          <a class="nav-link" routerLink="/claims/newfnol" routerLinkActive="active">
+            New FNOL
+          </a>
+        </li>
+
+        <li class="nav-item" *hasRole="['Officer', 'Manager', 'Admin']">
+          <a class="nav-link" routerLink="/claims"
+            [queryParams]="{ view: 'approvals' }"
+            routerLinkActive="active"
+            [routerLinkActiveOptions]="{ exact: true }">
+            My Approvals
+          </a>
+        </li>
+
+        <li class="nav-item" *hasRole="['Manager', 'Admin', 'Auditor']">
+          <a class="nav-link" routerLink="/reports" routerLinkActive="active">
+            Reports
+          </a>
+        </li>
+
+        <li class="nav-item" *hasRole="['Admin']">
+          <a class="nav-link" routerLink="/admin" routerLinkActive="active">
+            Admin
+          </a>
+        </li>
+    </ul>
       <div class="d-flex align-items-center gap-3">
         <span class="bell">🔔</span>
       </div>

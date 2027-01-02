@@ -21,4 +21,14 @@ export class Navbar {
     this.auth.currentUser.set(null);
     this.router.navigate(['/login']);
   }
+
+  get ClaimsMenuLabel(): string {
+    if(this.auth.HasRole('Agent','Customer')) {
+      return 'My Claims';
+    }
+    if(this.auth.HasRole('Auditor')){
+      return 'Claim Audit';
+    }
+    return 'Claims';
+  }
 }

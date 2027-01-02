@@ -1,0 +1,35 @@
+.history-timeline {
+  display: flex;
+  flex-direction: column;
+  gap: 18px;
+  max-height: 420px;
+  overflow-y: auto;
+  padding-left: 6px;
+}
+
+.history-item {
+  display: flex;
+  gap: 12px;
+}
+
+.history-dot {
+  width: 14px;
+  height: 14px;
+  border-radius: 50%;
+  background: #334155;
+  margin-top: 3px;
+  flex: 0 0 14px;
+}
+
+.dot-approved {
+  background: #198754;
+}
+.dot-rejected {
+  background: #dc3545;
+}
+.dot-forwarded {
+  background: #f59e0b;
+}
+.dot-reopened {
+  background: #0d6efd;
+}

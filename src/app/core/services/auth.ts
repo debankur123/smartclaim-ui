@@ -49,4 +49,29 @@ export class Auth {
   logout() {
     return this.http.post(`${this.apiUrl}/Auth/Logout`, {}, { withCredentials: true });
   }
+
+  get CurrentName():string{
+    const user = this.currentUser();
+    return user?.Name ?? user?.name ?? user?.FullName ?? user?.fullName ?? '';
+  }
+
+  get CurrentRole():string{
+    const user = this.currentUser();
+    return user?.Role ?? user?.role ?? '';
+  }
+
+  get CurrentScale():string{
+    const user = this.currentUser();
+    return user?.Scale ?? user?.scale ?? user?.ScaleCode ?? user?.scaleCode ?? '';
+  }
+
+  get CurrentOfficeCode():string{
+    const user = this.currentUser();
+    return user?.OfficeCode ?? user?.officeCode ?? '';
+  }
+
+  HasRole(...roles: string[]): boolean {
+    return roles.some((role) => role.toLowerCase() === this.CurrentRole.toLowerCase());
+  }
+
 }

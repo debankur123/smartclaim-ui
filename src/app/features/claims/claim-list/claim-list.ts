@@ -2,7 +2,7 @@ import { CommonModule } from '@angular/common';
 import { Component, inject, OnInit } from '@angular/core';
 import { FormsModule } from '@angular/forms';
 import { Claims } from '../../../core/services/claims';
-import { Router, RouterModule } from '@angular/router';
+import { ActivatedRoute, Router, RouterModule } from '@angular/router';
 import { ClaimStore } from '../../../core/store/claim.store';
 import { Auth } from '../../../core/services/auth';
 import {
@@ -14,13 +14,24 @@ import {
   themeQuartz,
 } from 'ag-grid-community';
 import { AgGridAngular } from 'ag-grid-angular';
+import { HasRole } from '../../../core/directives/has-role';
+import { ClaimHistoryModal } from '../claim-history-modal/claim-history-modal';
+import { ClaimSelectModal } from '../claim-select-modal/claim-select-modal';
 
 ModuleRegistry.registerModules([AllCommunityModule]);
 
 @Component({
   selector: 'app-claim-list',
   standalone: true,
-  imports: [CommonModule, RouterModule, FormsModule, AgGridAngular],
+  imports: [
+    CommonModule,
+    RouterModule,
+    FormsModule,
+    AgGridAngular,
+    HasRole,
+    ClaimSelectModal,
+    ClaimHistoryModal,
+  ],
   templateUrl: './claim-list.html',
   styleUrl: './claim-list.css',
 })
@@ -37,10 +48,41 @@ export class ClaimList implements OnInit {
   private claimsService = inject(Claims);
   public claimStore = inject(ClaimStore);
   private router = inject(Router);
-
+  private route = inject(ActivatedRoute);
   public auth = inject(Auth);
 
+  //History Modal
+  showClaimSelectModal = false;
+  showClaimHistoryModal = false;
+  selectedHistoryClaim: any = null;
+
+  OpenClaimHistorySelector() {
+    this.showClaimSelectModal = true;
+  }
+  CloseClaimHistorySelector() {
+    this.showClaimSelectModal = false;
+  }
+  OpenClaimHistory(claim: any) {
+    this.showClaimHistoryModal = true;
+    this.selectedHistoryClaim = claim;
+  }
+  OpenClaimHistoryFromRow(claim: any) {
+    this.showClaimSelectModal = false;
+    this.OpenClaimHistory(claim);
+  }
+  CloseClaimHistory() {
+    this.showClaimHistoryModal = false;
+    this.selectedHistoryClaim = null;
+  }
+  get CanReopen() {
+    return this.auth.HasRole('Agent', 'Customer', 'Admin');
+  }
+
   ngOnInit(): void {
+    this.route.queryParamMap.subscribe((params) => {
+      this.showMyApprovals =
+        params.get('view') === 'approvals' && this.auth.HasRole('Officer', 'Manager', 'Admin');
+    });
     this.claimStore.LoadClaims();
     this.LoadRejectedCount();
     this.claimStore.FetchDashboardClaimDetails();
@@ -109,7 +151,7 @@ export class ClaimList implements OnInit {
     let list = all;
 
     if (this.showMyApprovals) {
-      const userScale = this.auth.currentUser()?.scale;
+      const userScale = this.auth.CurrentScale;
       const actionableStatuses = ['Submitted', 'Reopened', 'Forwarded'];
 
       list = list.filter(
@@ -134,10 +176,7 @@ export class ClaimList implements OnInit {
         c.createdByEmail,
         c.agentEmail,
         c.claimAmount,
-      ].some((value) =>
-        String(value ?? '')
-          .toLowerCase()
-          .includes(term),
+      ].some((value) =>String(value ?? '').toLowerCase().includes(term),
       ),
     );
   }
@@ -166,60 +205,65 @@ export class ClaimList implements OnInit {
   reOpenError = '';
   successMessage = '';
 
-  rejectedColumnDefs: ColDef[] = [
-    { field: 'claimNumber', headerName: 'Claim No', pinned: 'left', width: 230 },
-    { field: 'policyNumber', headerName: 'Policy No', width: 190 },
-    {
-      field: 'claimedAmount',
-      headerName: 'Amount',
-      width: 130,
-      valueFormatter: (p: any) => '₹' + Number(p.value || 0).toLocaleString('en-IN'),
-    },
-    {
-      field: 'rejectedAt',
-      headerName: 'Rejected Date',
-      width: 150,
-      valueFormatter: (p: any) => (p.value ? new Date(p.value).toLocaleDateString('en-IN') : '-'),
-    },
-    { field: 'rejectedBy', headerName: 'Rejected By', width: 160 },
-    {
-      field: 'rejectReason',
-      headerName: 'Reject Reason',
-      flex: 1,
-      minWidth: 220,
-      wrapText: true,
-      autoHeight: true,
-    },
-    {
-      colId: 'actions',
-      headerName: 'Action',
-      width: 170,
-      sortable: false,
-      filter: false,
-      cellRenderer: () => `
-      <div class="d-flex align-items-center gap-2 h-100">
-        <button
-          type="button"
-          data-action="reopen"
-          (cellClicked)="onRejectedCellClicked($event)"
-          style="padding: 3px 10px; font-size: 12px; font-weight: 500; line-height: 1.4; border-radius: 6px; border: 1px solid #1e3a5f; background: #1e3a5f; color: #fff; cursor: pointer;">
-          Reopen
-        </button>
-        <button
-          type="button"
-          data-action="view"
-          style="padding: 3px 10px; font-size: 12px; font-weight: 500; line-height: 1.4; border-radius: 6px; border: 1px solid #d0d7de; background: #fff; color: #334155; cursor: pointer;">
-          View
-        </button>
-      </div>`,
-    },
-  ];
+  rejectedColumnDefs: ColDef[] = [];
+
+  buildRejectedColumnDefs(): ColDef[] {
+    return [
+      { field: 'claimNumber', headerName: 'Claim No', pinned: 'left', width: 230 },
+      { field: 'policyNumber', headerName: 'Policy No', width: 190 },
+      {
+        field: 'claimedAmount',
+        headerName: 'Amount',
+        width: 130,
+        valueFormatter: (p: any) => '₹' + Number(p.value || 0).toLocaleString('en-IN'),
+      },
+      {
+        field: 'rejectedAt',
+        headerName: 'Rejected Date',
+        width: 150,
+        valueFormatter: (p: any) => (p.value ? new Date(p.value).toLocaleDateString('en-IN') : '-'),
+      },
+      { field: 'rejectedBy', headerName: 'Rejected By', width: 160 },
+      {
+        field: 'rejectReason',
+        headerName: 'Reject Reason',
+        flex: 1,
+        minWidth: 220,
+        wrapText: true,
+        autoHeight: true,
+      },
+      {
+        colId: 'actions',
+        headerName: 'Action',
+        width: 170,
+        sortable: false,
+        filter: false,
+        cellRenderer: () => `
+          <div class="d-flex align-items-center gap-2 h-100">
+            ${
+              this.CanReopen
+                ? `
+              <button type="button" data-action="reopen"
+                style="padding:3px 10px;font-size:12px;font-weight:500;border-radius:6px;border:1px solid #1e3a5f;background:#1e3a5f;color:#fff;cursor:pointer;">
+                Reopen
+              </button>`
+                : ''
+            }
+            <button type="button" data-action="view"
+              style="padding:3px 10px;font-size:12px;font-weight:500;border-radius:6px;border:1px solid #d0d7de;background:#fff;color:#334155;cursor:pointer;">
+              View
+            </button>
+          </div>`,
+      },
+    ];
+  }
 
   get RejectedCount() {
     return this.claimStore.claims().filter((c: any) => c.status === 'Rejected').length;
   }
 
   OpenRejectedClaimsModal() {
+    this.rejectedColumnDefs = this.buildRejectedColumnDefs();
     this.showRejectedModal = true;
     this.loadingRejectedClaims = true;
     this.rejectedSearchTerm = '';
@@ -273,14 +317,14 @@ export class ClaimList implements OnInit {
     }
   }
 
-  ViewRejected(c: any) {
+  ViewRejected(claim: any) {
     this.CloseRejectedClaimsModal();
-    this.router.navigate(['/claims-details', c.id]);
+    this.router.navigate(['/claims-details', claim.id ?? claim.Id]);
   }
-  ResubmitRejected(c: any) {
+  ResubmitRejected(claim: any) {
     this.CloseRejectedClaimsModal();
     // Change /new-fnol to your actual FNOL route from app.routes.ts
-    this.router.navigate(['/new-fnol'], { queryParams: { resubmitFrom: c.id } });
+    this.router.navigate(['/new-fnol'], { queryParams: { resubmitFrom: claim.id ?? claim.Id } });
   }
   OnRejectedGridReady(event: GridReadyEvent) {
     this.rejectedGridApi = event.api;
@@ -361,6 +405,7 @@ export class ClaimList implements OnInit {
     this.claimsService.ReOpenClaims(formData).subscribe({
       next: () => {
         this.reOpening = false;
+        this.CloseClaimReopenDialog();
         this.successMessage = `Claim ${claimNumber} reopened and sent back for review.`;
         setTimeout(() => (this.successMessage = ''), 5000);
         this.LoadRejectedCount();
